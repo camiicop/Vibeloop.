@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VibeLoop — encuentra tu sonido</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,700&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080c14;
+    --bg2: #0d1220;
+    --bg3: #111827;
+    --card: #141c2e;
+    --card2: #1a2540;
+    --accent: #7eb8f7;
+    --accent2: #a5d4ff;
+    --accent3: #5b9bd5;
+    --muted: #8faac8;
+    --text: #e8f0fe;
+    --text2: #b0c4de;
+    --border: rgba(126,184,247,0.12);
+    --glow: rgba(126,184,247,0.15);
+    --tag-bg: rgba(126,184,247,0.08);
+    --star: #ffd700;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.4;
+  }
+
+  .ambient { position: fixed; border-radius: 50%; filter: blur(120px); pointer-events: none; z-index: 0; }
+  .amb1 { width: 600px; height: 600px; background: rgba(94,134,197,0.06); top: -200px; right: -100px; }
+  .amb2 { width: 500px; height: 500px; background: rgba(70,110,180,0.05); bottom: 100px; left: -150px; }
+
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 2.5rem; height: 64px;
+    background: rgba(8,12,20,0.85);
+    backdrop-filter: blur(24px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif; font-size: 2rem; letter-spacing: 3px;
+    background: linear-gradient(135deg, var(--accent2), var(--accent3));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; cursor: pointer;
+  }
+
+  .nav-links { display: flex; gap: 0.25rem; list-style: none; }
+  .nav-links li a {
+    display: block; padding: 0.4rem 1rem; border-radius: 999px;
+    font-size: 0.85rem; font-weight: 500; color: var(--muted);
+    text-decoration: none; transition: all .2s; cursor: pointer;
+  }
+  .nav-links li a:hover, .nav-links li a.active { background: var(--tag-bg); color: var(--accent); }
+  .nav-actions { display: flex; gap: .75rem; align-items: center; }
+
+  .btn-ghost {
+    padding: .45rem 1.2rem; border-radius: 999px;
+    border: 1px solid var(--border); background: transparent;
+    color: var(--muted); font-size: .85rem; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; transition: all .2s;
+  }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+  .btn-primary {
+    padding: .45rem 1.4rem; border-radius: 999px; border: none;
+    background: linear-gradient(135deg, var(--accent3), var(--accent));
+    color: #080c14; font-size: .85rem; font-weight: 700;
+    cursor: pointer; font-family: 'DM Sans', sans-serif; transition: opacity .2s;
+  }
+  .btn-primary:hover { opacity: .85; }
+
+  .tab-wrapper { position: relative; z-index: 1; }
+
+  .tab-panel { display: none; padding: 2.5rem; animation: fadeIn .3s ease; }
+  .tab-panel.active { display: block; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  .hero-head { text-align: center; margin-bottom: 3rem; }
+  .hero-head .eyebrow {
+    font-family: 'Space Mono', monospace; font-size: .7rem; letter-spacing: 4px;
+    color: var(--accent3); text-transform: uppercase; margin-bottom: .75rem; display: block;
+  }
+  .hero-head h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.5rem, 6vw, 5rem); letter-spacing: 2px; line-height: 1; color: var(--text);
+  }
+  .hero-head h1 span {
+    background: linear-gradient(135deg, var(--accent2) 30%, var(--accent3));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .hero-head p { color: var(--muted); font-size: .95rem; margin-top: .75rem; }
+
+  .form-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 20px; padding: 2rem;
+    max-width: 780px; margin: 0 auto; backdrop-filter: blur(8px);
+  }
+
+  .form-section { margin-bottom: 1.75rem; }
+  .form-section label {
+    display: block; font-size: .8rem; font-weight: 600;
+    letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--accent3); margin-bottom: .75rem;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .mood-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: .6rem; }
+  .mood-btn {
+    padding: .75rem .5rem; border-radius: 14px;
+    border: 1px solid var(--border); background: var(--bg3);
+    color: var(--text2); font-size: .82rem; font-weight: 500;
+    cursor: pointer; font-family: 'DM Sans', sans-serif;
+    transition: all .2s; text-align: center;
+  }
+  .mood-btn .emoji { display: block; font-size: 1.5rem; margin-bottom: .3rem; }
+  .mood-btn:hover, .mood-btn.active { background: var(--tag-bg); border-color: var(--accent3); color: var(--accent); }
+
+  .tags-wrap { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .genre-tag {
+    padding: .4rem .9rem; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--tag-bg);
+    color: var(--text2); font-size: .8rem; cursor: pointer;
+    transition: all .18s; white-space: nowrap; user-select: none;
+  }
+  .genre-tag:hover, .genre-tag.active {
+    background: linear-gradient(135deg, rgba(91,155,213,0.25), rgba(126,184,247,0.15));
+    border-color: var(--accent3); color: var(--accent2);
+  }
+
+  .artist-input {
+    width: 100%; padding: .75rem 1rem; border-radius: 12px;
+    border: 1px solid var(--border); background: var(--bg3);
+    color: var(--text); font-size: .9rem; font-family: 'DM Sans', sans-serif;
+    outline: none; transition: border-color .2s;
+  }
+  .artist-input:focus { border-color: var(--accent3); }
+  .artist-input::placeholder { color: var(--muted); }
+  .artist-tags { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
+  .artist-chip {
+    padding: .3rem .8rem;
+    background: rgba(91,155,213,0.15); border: 1px solid rgba(126,184,247,0.2);
+    border-radius: 999px; font-size: .8rem; color: var(--accent2);
+    display: flex; align-items: center; gap: .4rem;
+  }
+  .artist-chip button { background: none; border: none; cursor: pointer; color: var(--muted); font-size: .9rem; line-height: 1; }
+
+  .generate-btn {
+    width: 100%; padding: 1rem; border-radius: 14px; border: none;
+    background: linear-gradient(135deg, #3a6ea5, var(--accent));
+    color: #080c14; font-weight: 700; cursor: pointer;
+    font-family: 'Bebas Neue', sans-serif; letter-spacing: 2px; font-size: 1.1rem;
+    transition: opacity .2s, transform .1s; margin-top: .5rem;
+  }
+  .generate-btn:hover { opacity: .9; transform: translateY(-1px); }
+  .generate-btn:active { transform: translateY(0); }
+
+  .results-section { max-width: 900px; margin: 2.5rem auto 0; display: none; }
+  .results-section.visible { display: block; animation: fadeIn .4s ease; }
+
+  .playlist-header {
+    display: flex; align-items: center; gap: 1.5rem;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 20px; padding: 1.5rem; margin-bottom: 1.5rem;
+  }
+  .playlist-cover { width: 120px; height: 120px; border-radius: 14px; object-fit: cover; flex-shrink: 0; }
+  .playlist-meta h2 {
+    font-family: 'Bebas Neue', sans-serif; font-size: 1.8rem; letter-spacing: 1.5px;
+    color: var(--text); line-height: 1; margin-bottom: .4rem;
+  }
+  .playlist-meta .pl-subtitle { font-size: .85rem; color: var(--muted); font-family: 'Space Mono', monospace; }
+  .pl-tags { display: flex; gap: .4rem; margin-top: .75rem; flex-wrap: wrap; }
+  .pl-tag {
+    padding: .2rem .65rem; border-radius: 999px; font-size: .72rem; font-weight: 600;
+    letter-spacing: .5px; background: rgba(91,155,213,0.12);
+    border: 1px solid rgba(91,155,213,0.2); color: var(--accent3);
+  }
+
+  .song-list { display: flex; flex-direction: column; gap: .5rem; }
+  .song-item {
+    display: flex; align-items: center; gap: 1rem;
+    padding: .85rem 1rem; border-radius: 12px;
+    background: var(--card); border: 1px solid transparent;
+    transition: all .2s; cursor: pointer;
+  }
+  .song-item:hover { background: var(--card2); border-color: var(--border); }
+  .song-num { width: 24px; text-align: center; font-size: .8rem; color: var(--muted); font-family: 'Space Mono', monospace; flex-shrink: 0; }
+  .song-thumb { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
+  .song-info { flex: 1; min-width: 0; }
+  .song-info .song-name { font-size: .9rem; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .song-info .song-artist { font-size: .78rem; color: var(--muted); margin-top: .1rem; }
+  .song-duration { font-family: 'Space Mono', monospace; font-size: .75rem; color: var(--muted); flex-shrink: 0; }
+  .song-play-btn {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--tag-bg); border: 1px solid var(--border);
+    color: var(--accent); display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: .9rem; transition: all .2s; flex-shrink: 0;
+  }
+  .song-play-btn:hover { background: rgba(126,184,247,0.2); }
+
+  .section-title { font-family: 'Bebas Neue', sans-serif; font-size: 1.8rem; letter-spacing: 2px; color: var(--text); margin-bottom: 1.5rem; }
+  .section-title span { color: var(--accent3); }
+
+  .playlists-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1.25rem; margin-bottom: 3rem; }
+  .pl-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; overflow: hidden; cursor: pointer;
+    transition: all .25s; position: relative;
+  }
+  .pl-card:hover { transform: translateY(-4px); border-color: rgba(126,184,247,0.3); box-shadow: 0 12px 40px rgba(0,0,0,0.4); }
+  .pl-card-img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
+  .pl-card-body { padding: 1rem; }
+  .pl-card-title { font-weight: 700; font-size: .95rem; color: var(--text); line-height: 1.3; margin-bottom: .3rem; }
+  .pl-card-meta { font-size: .75rem; color: var(--muted); }
+  .pl-card-rating { display: flex; align-items: center; gap: .3rem; margin-top: .6rem; }
+  .stars { color: var(--star); font-size: .9rem; letter-spacing: 1px; }
+  .rating-num { font-size: .75rem; color: var(--muted); font-family: 'Space Mono', monospace; }
+  .pl-card-vibe {
+    position: absolute; top: .6rem; left: .6rem;
+    padding: .25rem .65rem; border-radius: 999px; font-size: .68rem; font-weight: 700; letter-spacing: .5px;
+    backdrop-filter: blur(12px); background: rgba(8,12,20,0.7);
+    color: var(--accent2); border: 1px solid rgba(126,184,247,0.2);
+  }
+
+  .review-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 1.25rem; margin-bottom: 1rem; }
+  .review-header { display: flex; align-items: center; gap: .75rem; margin-bottom: .75rem; }
+  .avatar { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 2px solid var(--border); }
+  .review-user .name { font-weight: 600; font-size: .9rem; color: var(--text); }
+  .review-user .handle { font-size: .75rem; color: var(--muted); font-family: 'Space Mono', monospace; }
+  .review-stars { margin-left: auto; color: var(--star); font-size: 1rem; }
+  .review-pl { font-size: .78rem; color: var(--accent3); margin-bottom: .4rem; font-family: 'Space Mono', monospace; }
+  .review-text { font-size: .88rem; color: var(--text2); line-height: 1.5; }
+  .review-actions { display: flex; gap: 1rem; margin-top: .75rem; }
+  .react-btn { background: none; border: none; cursor: pointer; font-size: .8rem; color: var(--muted); font-family: 'DM Sans', sans-serif; transition: color .2s; }
+  .react-btn:hover { color: var(--accent); }
+
+  .rate-form { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; margin-bottom: 2rem; }
+  .rate-form h3 { font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem; letter-spacing: 1.5px; margin-bottom: 1rem; color: var(--text); }
+  .star-select { display: flex; gap: .4rem; margin-bottom: 1rem; }
+  .star-pick { font-size: 1.6rem; cursor: pointer; color: var(--bg3); transition: all .15s; background: none; border: none; padding: 0; line-height: 1; }
+  .star-pick.lit { color: var(--star); filter: drop-shadow(0 0 6px rgba(255,215,0,0.5)); }
+  .rate-textarea {
+    width: 100%; padding: .75rem 1rem; border-radius: 12px;
+    border: 1px solid var(--border); background: var(--bg3);
+    color: var(--text); font-size: .9rem; font-family: 'DM Sans', sans-serif;
+    resize: none; outline: none; min-height: 90px; transition: border-color .2s;
+  }
+  .rate-textarea:focus { border-color: var(--accent3); }
+  .rate-select {
+    width: 100%; padding: .65rem 1rem; border-radius: 12px;
+    border: 1px solid var(--border); background: var(--bg3);
+    color: var(--text2); font-family: 'DM Sans', sans-serif;
+    font-size: .88rem; outline: none; margin-bottom: 1rem; cursor: pointer;
+  }
+
+  .video-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.25rem; }
+  .video-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; cursor: pointer; transition: all .25s; }
+  .video-card:hover { transform: translateY(-3px); border-color: rgba(126,184,247,0.25); }
+  .video-thumb-wrap { position: relative; aspect-ratio: 16/9; background: var(--bg3); overflow: hidden; }
+  .video-thumb { width: 100%; height: 100%; object-fit: cover; }
+  .play-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.35); transition: background .2s; }
+  .video-card:hover .play-overlay { background: rgba(0,0,0,0.2); }
+  .play-icon { width: 52px; height: 52px; border-radius: 50%; background: rgba(126,184,247,0.9); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; color: #080c14; }
+  .video-card-body { padding: 1rem; }
+  .video-title { font-weight: 600; font-size: .9rem; color: var(--text); margin-bottom: .3rem; line-height: 1.3; }
+  .video-channel { font-size: .78rem; color: var(--muted); }
+  .video-tag { display: inline-block; margin-top: .4rem; padding: .15rem .55rem; border-radius: 999px; font-size: .68rem; background: var(--tag-bg); color: var(--accent3); border: 1px solid var(--border); }
+
+  .trending-list { display: flex; flex-direction: column; gap: .6rem; }
+  .trend-item { display: flex; align-items: center; gap: 1rem; padding: .85rem 1rem; border-radius: 12px; background: var(--card); border: 1px solid var(--border); cursor: pointer; transition: all .2s; }
+  .trend-item:hover { background: var(--card2); border-color: rgba(126,184,247,0.2); }
+  .trend-rank { font-family: 'Bebas Neue', sans-serif; font-size: 1.6rem; color: rgba(126,184,247,0.25); width: 32px; flex-shrink: 0; line-height: 1; }
+  .trend-cover { width: 50px; height: 50px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
+  .trend-info { flex: 1; min-width: 0; }
+  .trend-title { font-weight: 600; font-size: .92rem; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .trend-sub { font-size: .76rem; color: var(--muted); margin-top: .15rem; }
+  .trend-badge { padding: .25rem .7rem; border-radius: 999px; font-size: .72rem; font-weight: 700; flex-shrink: 0; }
+  .badge-hot { background: rgba(255,80,80,0.12); color: #ff8080; border: 1px solid rgba(255,80,80,0.2); }
+  .badge-new { background: rgba(80,200,120,0.12); color: #80c8a0; border: 1px solid rgba(80,200,120,0.2); }
+  .badge-vibe { background: var(--tag-bg); color: var(--accent3); border: 1px solid var(--border); }
+
+  .loader { display: none; text-align: center; padding: 2rem; color: var(--muted); font-family: 'Space Mono', monospace; font-size: .85rem; }
+  .loader.visible { display: block; }
+  .loading-dots::after { content: ''; animation: dots 1.2s infinite; }
+  @keyframes dots { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
+
+  .vibe-pill { display: inline-flex; align-items: center; gap: .4rem; padding: .3rem .8rem; border-radius: 999px; background: linear-gradient(135deg, rgba(91,155,213,0.15), rgba(126,184,247,0.08)); border: 1px solid rgba(126,184,247,0.2); font-size: .75rem; color: var(--accent2); font-family: 'Space Mono', monospace; margin-bottom: 1rem; }
+  .vibe-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: pulse 1.5s ease infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+
+  #toast { position: fixed; bottom: 2rem; right: 2rem; z-index: 9999; background: var(--card2); border: 1px solid var(--border); color: var(--accent2); padding: .75rem 1.25rem; border-radius: 12px; font-size: .85rem; font-family: 'Space Mono', monospace; opacity: 0; transform: translateY(20px); transition: all .3s; pointer-events: none; }
+  #toast.show { opacity: 1; transform: translateY(0); }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: rgba(126,184,247,0.2); border-radius: 3px; }
+
+  @media (max-width: 700px) {
+    .two-col { grid-template-columns: 1fr; }
+    .playlist-header { flex-direction: column; }
+    nav { padding: 0 1rem; }
+    .nav-links { display: none; }
+    .tab-panel { padding: 1.5rem 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="ambient amb1"></div>
+<div class="ambient amb2"></div>
+<div id="toast"></div>
+
+<nav>
+  <div class="logo">VibeLoop</div>
+  <ul class="nav-links">
+    <li><a href="#" class="active" onclick="showTab('generate',this);return false">🎲 Genera</a></li>
+    <li><a href="#" onclick="showTab('discover',this);return false">🔍 Descubre</a></li>
+    <li><a href="#" onclick="showTab('trending',this);return false">🔥 Trending</a></li>
+    <li><a href="#" onclick="showTab('videos',this);return false">🎥 Videos</a></li>
+    <li><a href="#" onclick="showTab('community',this);return false">💬 Comunidad</a></li>
+  </ul>
+  <div class="nav-actions">
+    <button class="btn-ghost" onclick="toast('próximamente...')">Iniciar sesión</button>
+    <button class="btn-primary" onclick="toast('¡bienvenide! 🌟')">Unirme</button>
+  </div>
+</nav>
+
+<div class="tab-wrapper">
+
+  <!-- ── GENERATE ── -->
+  <div class="tab-panel active" id="tab-generate">
+    <div class="hero-head">
+      <span class="eyebrow">✦ generador de playlists ia</span>
+      <h1>encuentra tu<br><span>próxima obsesión</span></h1>
+      <p>dinos cómo te sientes y nosotros hacemos el resto</p>
+    </div>
+
+    <div class="form-card">
+      <div class="form-section">
+        <label>¿cómo estás hoy?</label>
+        <div class="mood-grid">
+          <button class="mood-btn" onclick="setMood(this,'melancólico')"><span class="emoji">🌧</span>melancólico</button>
+          <button class="mood-btn" onclick="setMood(this,'eufórico')"><span class="emoji">🔥</span>eufórico</button>
+          <button class="mood-btn" onclick="setMood(this,'chill')"><span class="emoji">🌊</span>chill</button>
+          <button class="mood-btn" onclick="setMood(this,'nostálgico')"><span class="emoji">🌅</span>nostálgico</button>
+          <button class="mood-btn" onclick="setMood(this,'concentrado')"><span class="emoji">🧠</span>concentrado</button>
+          <button class="mood-btn" onclick="setMood(this,'enamorado')"><span class="emoji">🌸</span>enamorado</button>
+          <button class="mood-btn" onclick="setMood(this,'enojado')"><span class="emoji">⚡</span>enojado</button>
+          <button class="mood-btn" onclick="setMood(this,'dreamy')"><span class="emoji">🌙</span>dreamy</button>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <label>géneros favoritos <span style="color:var(--muted);font-size:.7rem;text-transform:lowercase;letter-spacing:0">(elige varios)</span></label>
+        <div class="tags-wrap" id="genreGrid">
+          <span class="genre-tag" onclick="toggleGenre(this)">indie pop</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">dream pop</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">shoegaze</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">bedroom pop</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">lo-fi</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">hip-hop</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">rap latino</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">trap</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">cloud rap</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">emo rap</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">r&amp;b</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">neo soul</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">jazz</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">bossa nova</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">funk</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">soul</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">pop alternativo</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">electropop</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">synthpop</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">dark pop</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">hyperpop</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">digicore</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">alt rock</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">indie rock</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">math rock</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">post-rock</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">punk</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">emo</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">screamo</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">metal</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">electronic</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">house</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">techno</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">ambient</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">downtempo</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">reggaeton</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">afrobeats</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">k-pop</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">j-pop</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">city pop</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">folk</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">indie folk</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">country alt</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">experimental</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">noise pop</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">vaporwave</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">chillwave</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">midwest emo</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">phonk</span>
+          <span class="genre-tag" onclick="toggleGenre(this)">rage</span>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <label>artistas que te gustan</label>
+        <input type="text" class="artist-input" id="artistInput" placeholder="escribe un artista y presiona enter..." />
+        <div class="artist-tags" id="artistTags"></div>
+      </div>
+
+      <button class="generate-btn" onclick="generatePlaylist()">✦ generar mi playlist ✦</button>
+    </div>
+
+    <div class="loader" id="loader">
+      <div class="loading-dots">encontrando los bops perfectos</div>
+    </div>
+
+    <div class="results-section" id="results"></div>
+  </div>
+
+  <!-- ── DISCOVER ── -->
+  <div class="tab-panel" id="tab-discover">
+    <div class="vibe-pill"><div class="vibe-dot"></div>playlists curadas para ti</div>
+    <div class="section-title">playlists <span>aesthetic</span></div>
+    <div class="playlists-grid" id="discoverGrid"></div>
+  </div>
+
+  <!-- ── TRENDING ── -->
+  <div class="tab-panel" id="tab-trending">
+    <div class="section-title">lo que está <span>en tendencia</span></div>
+    <div class="trending-list" id="trendingList"></div>
+  </div>
+
+  <!-- ── VIDEOS ── -->
+  <div class="tab-panel" id="tab-videos">
+    <div class="section-title">videos &amp; <span>sesiones</span></div>
+    <div class="video-grid" id="videoGrid"></div>
+  </div>
+
+  <!-- ── COMMUNITY ── -->
+  <div class="tab-panel" id="tab-community">
+    <div class="two-col">
+      <div>
+        <div class="rate-form">
+          <h3>califica una playlist</h3>
+          <select class="rate-select" id="rateSelect">
+            <option value="">— elige una playlist —</option>
+            <option>crying in the backseat 2am</option>
+            <option>main character era 🎬</option>
+            <option>existential dread playlist</option>
+            <option>the villain arc begins</option>
+            <option>rotting in bed but make it cute</option>
+            <option>nostalgia jumpscare</option>
+            <option>doomscroll &amp; chill</option>
+            <option>late night bus ride</option>
+          </select>
+          <div class="star-select" id="starSelect">
+            <button class="star-pick" onclick="setStar(1)">★</button>
+            <button class="star-pick" onclick="setStar(2)">★</button>
+            <button class="star-pick" onclick="setStar(3)">★</button>
+            <button class="star-pick" onclick="setStar(4)">★</button>
+            <button class="star-pick" onclick="setStar(5)">★</button>
+          </div>
+          <textarea class="rate-textarea" id="rateComment" placeholder="cuéntanos qué te pareció... ¿te llevó a otro plano? ¿perfecta para llorar a las 3am?"></textarea>
+          <button class="btn-primary" style="margin-top:.75rem;width:100%;padding:.75rem" onclick="submitReview()">publicar review</button>
+        </div>
+      </div>
+      <div>
+        <div class="section-title" style="font-size:1.3rem;margin-bottom:1rem">reviews <span>recientes</span></div>
+        <div id="reviewsList"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────
+
+const COVERS = [
+  { img:'https://picsum.photos/seed/vibe1/400/400', vibe:'dreamcore' },
+  { img:'https://picsum.photos/seed/vibe2/400/400', vibe:'nostalgia' },
+  { img:'https://picsum.photos/seed/vibe3/400/400', vibe:'melancholy' },
+  { img:'https://picsum.photos/seed/vibe4/400/400', vibe:'chaotic' },
+  { img:'https://picsum.photos/seed/vibe5/400/400', vibe:'aesthetic' },
+  { img:'https://picsum.photos/seed/vibe6/400/400', vibe:'lo-fi' },
+  { img:'https://picsum.photos/seed/vibe7/400/400', vibe:'ethereal' },
+  { img:'https://picsum.photos/seed/vibe8/400/400', vibe:'liminal' },
+];
+
+const PLAYLIST_NAMES = [
+  'crying in the backseat 2am', 'serotonin dump vol. 1', 'main character era 🎬',
+  'for when the wifi cuts off', 'existential dread playlist', 'rotting in bed but make it cute',
+  'POV: u missed the last bus home', 'the villain arc begins', 'soft launch of my feelings',
+  'ngl this one hits diff', 'nostalgia jumpscare', 'liminal hour',
+  'crying but like, aesthetically', 'hyperfixation core', 'winter break dissociation',
+  'the autumn playlist nobody asked for', 'for staring at the ceiling', 'doomscroll & chill',
+  'sad girl summer', 'my parasocial era', 'late night bus ride',
+];
+
+const MOCK_SONGS = [
+  { name:'something in the way', artist:'nirvana', duration:'3:52', seed:'song1' },
+  { name:'motion sickness', artist:'phoebe bridgers', duration:'3:34', seed:'song2' },
+  { name:'carolina', artist:'harry styles', duration:'3:50', seed:'song3' },
+  { name:'enemy', artist:'imagine dragons + JID', duration:'2:53', seed:'song4' },
+  { name:'passionfruit', artist:'drake', duration:'4:54', seed:'song5' },
+  { name:'apocalypse', artist:'cigarettes after sex', duration:'4:29', seed:'song6' },
+  { name:"drivers license", artist:'olivia rodrigo', duration:'4:03', seed:'song7' },
+  { name:'saturn', artist:'sza', duration:'3:09', seed:'song8' },
+  { name:'bad habit', artist:'steve lacy', duration:'3:52', seed:'song9' },
+  { name:'ribs', artist:'lorde', duration:'3:48', seed:'song10' },
+  { name:'ivy', artist:'frank ocean', duration:'4:10', seed:'song11' },
+  { name:'moon song', artist:'phoebe bridgers', duration:'2:42', seed:'song12' },
+  { name:'golden hour', artist:'kacey musgraves', duration:'3:36', seed:'song13' },
+  { name:"what was I made for?", artist:'billie eilish', duration:'3:42', seed:'song14' },
+  { name:'like real people do', artist:'hozier', duration:'3:08', seed:'song15' },
+  { name:'ceilings', artist:'lizzy mcalpine', duration:'3:16', seed:'song16' },
+  { name:'nfwmb', artist:'hozier', duration:'4:28', seed:'song17' },
+  { name:'tokyo drift', artist:'powfu', duration:'3:04', seed:'song18' },
+  { name:'midnight rain', artist:'taylor swift', duration:'5:44', seed:'song19' },
+  { name:'the less i know the better', artist:'tame impala', duration:'3:37', seed:'song20' },
+];
+
+const DISCOVER_DATA = [
+  { seed:'pl1', title:'crying in the backseat 2am', genres:'indie pop • emo', vibe:'dreamcore', rating:4.8, reviews:312 },
+  { seed:'pl2', title:'main character era 🎬', genres:'alt rock • bedroom pop', vibe:'serotonin', rating:4.6, reviews:204 },
+  { seed:'pl3', title:'existential dread playlist', genres:'lo-fi • ambient', vibe:'liminal', rating:4.9, reviews:508 },
+  { seed:'pl4', title:'the villain arc begins', genres:'dark pop • trap', vibe:'chaotic', rating:4.7, reviews:177 },
+  { seed:'pl5', title:'rotting in bed but make it cute', genres:'chill • r&b', vibe:'aesthetic', rating:4.5, reviews:389 },
+  { seed:'pl6', title:'nostalgia jumpscare', genres:'city pop • dream pop', vibe:'nostálgico', rating:4.8, reviews:260 },
+  { seed:'pl7', title:'doomscroll & chill', genres:'lo-fi • phonk', vibe:'numb', rating:4.3, reviews:121 },
+  { seed:'pl8', title:'late night bus ride', genres:'indie folk • neo soul', vibe:'ethereal', rating:4.7, reviews:342 },
+];
+
+const TRENDING_DATA = [
+  { seed:'tr1', title:'crying in the backseat 2am', sub:'508 escuchas · indie pop', badge:'hot' },
+  { seed:'tr2', title:'existential dread playlist', sub:'389 escuchas · ambient', badge:'hot' },
+  { seed:'tr3', title:'the villain arc begins', sub:'312 escuchas · dark pop', badge:'new' },
+  { seed:'tr4', title:'main character era 🎬', sub:'260 escuchas · alt rock', badge:'vibe' },
+  { seed:'tr5', title:'rotting in bed but make it cute', sub:'204 escuchas · chill', badge:'vibe' },
+  { seed:'tr6', title:'nostalgia jumpscare', sub:'177 escuchas · city pop', badge:'new' },
+  { seed:'tr7', title:'doomscroll & chill', sub:'121 escuchas · lo-fi', badge:'vibe' },
+  { seed:'tr8', title:'late night bus ride', sub:'98 escuchas · folk', badge:'new' },
+];
+
+const VIDEOS_DATA = [
+  { seed:'vid1', title:'Phoebe Bridgers — Tiny Desk Concert', channel:'NPR Music', tag:'indie folk' },
+  { seed:'vid2', title:'SZA — Saturn (live session)', channel:'Colors', tag:'r&b' },
+  { seed:'vid3', title:'Cigarettes After Sex — full set Buenos Aires', channel:'Live from BMG', tag:'dream pop' },
+  { seed:'vid4', title:'Mac DeMarco — live at the botanic gardens', channel:'Triple J', tag:'indie' },
+  { seed:'vid5', title:'Steve Lacy — Bad Habit (NPR Tiny Desk)', channel:'NPR Music', tag:'neo soul' },
+  { seed:'vid6', title:'Frank Ocean — Blonde era mix', channel:'VibeLoop Selects', tag:'r&b' },
+];
+
+const BASE_REVIEWS = [
+  { seed:'av1', name:'luna_ctrl', handle:'@luna_ctrl', playlist:'crying in the backseat 2am', stars:5, text:'esta playlist me salvó la vida el domingo pasado. 100% lloré mientras miraba por la ventana como protagonista de película indie.' },
+  { seed:'av2', name:'sofía.wav', handle:'@sofia.wav', playlist:'existential dread playlist', stars:4, text:'perfecta para disociarse en clase y pensar en el universo. le faltó una de hozier para ser 5 estrellas.' },
+  { seed:'av3', name:'matteo_bop', handle:'@matteo_bop', playlist:'the villain arc begins', stars:5, text:'me la puse mientras iba a la escuela y llegué sintiéndome el antagonista principal. TREMENDA.' },
+];
+
+// ── STATE ─────────────────────────────────────────────
+
+let selectedMood = null;
+let selectedGenres = [];
+let artistList = [];
+let selectedStars = 0;
+let userReviews = [...BASE_REVIEWS];
+
+// ── TABS ──────────────────────────────────────────────
+
+function showTab(name, el) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  if (el) el.classList.add('active');
+}
+
+// ── MOOD ──────────────────────────────────────────────
+
+function setMood(btn, mood) {
+  document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  selectedMood = mood;
+}
+
+// ── GENRES ────────────────────────────────────────────
+
+function toggleGenre(el) {
+  el.classList.toggle('active');
+  const g = el.textContent;
+  if (selectedGenres.includes(g)) selectedGenres = selectedGenres.filter(x => x !== g);
+  else selectedGenres.push(g);
+}
+
+// ── ARTISTS ───────────────────────────────────────────
+
+document.getElementById('artistInput').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && this.value.trim()) {
+    const v = this.value.trim();
+    if (!artistList.includes(v)) { artistList.push(v); renderArtistTags(); }
+    this.value = '';
+  }
+});
+
+function removeArtist(name) {
+  artistList = artistList.filter(a => a !== name);
+  renderArtistTags();
+}
+
+function renderArtistTags() {
+  document.getElementById('artistTags').innerHTML =
+    artistList.map(a => `<div class="artist-chip">${a}<button onclick="removeArtist('${a}')">&times;</button></div>`).join('');
+}
+
+// ── GENERATE ──────────────────────────────────────────
+
+function generatePlaylist() {
+  if (!selectedMood && selectedGenres.length === 0) { toast('elige al menos un mood o género!'); return; }
+  const loader = document.getElementById('loader');
+  const results = document.getElementById('results');
+  loader.classList.add('visible');
+  results.classList.remove('visible');
+  results.innerHTML = '';
+  setTimeout(() => {
+    loader.classList.remove('visible');
+    results.classList.add('visible');
+    results.innerHTML = buildPlaylistHTML();
+  }, 1800);
+}
+
+function buildPlaylistHTML() {
+  const cover = COVERS[Math.floor(Math.random() * COVERS.length)];
+  const name = PLAYLIST_NAMES[Math.floor(Math.random() * PLAYLIST_NAMES.length)];
+  const tags = [...selectedGenres.slice(0, 3), selectedMood].filter(Boolean);
+  const songs = shuffle([...MOCK_SONGS]).slice(0, 12);
+  const tagHTML = tags.map(t => `<span class="pl-tag">${t}</span>`).join('');
+  const songsHTML = songs.map((s, i) => `
+    <div class="song-item">
+      <span class="song-num">${String(i+1).padStart(2,'0')}</span>
+      <img class="song-thumb" src="https://picsum.photos/seed/${s.seed}/80/80" alt="">
+      <div class="song-info">
+        <div class="song-name">${s.name}</div>
+        <div class="song-artist">${s.artist}</div>
+      </div>
+      <span class="song-duration">${s.duration}</span>
+      <button class="song-play-btn" onclick="toast('🎵 reproduciendo: ${s.name.replace(/'/g,"\\'")}')">▶</button>
+    </div>`).join('');
+
+  return `
+    <div class="playlist-header">
+      <img class="playlist-cover" src="${cover.img}" alt="">
+      <div class="playlist-meta">
+        <h2>${name}</h2>
+        <div class="pl-subtitle">GENERADA PARA TI · ${songs.length} CANCIONES · ${cover.vibe.toUpperCase()}</div>
+        <div class="pl-tags">${tagHTML}</div>
+      </div>
+    </div>
+    <div class="song-list">${songsHTML}</div>
+    <div style="margin-top:1.5rem;text-align:center">
+      <button class="btn-primary" style="margin-right:.75rem" onclick="toast('¡playlist guardada! 🌟')">guardar playlist</button>
+      <button class="btn-ghost" onclick="toast('¡link copiado para tus stories! 📲')">compartir</button>
+    </div>`;
+}
+
+// ── DISCOVER ──────────────────────────────────────────
+
+function renderDiscover() {
+  document.getElementById('discoverGrid').innerHTML = DISCOVER_DATA.map(pl => `
+    <div class="pl-card" onclick="toast('🎵 ${pl.title.replace(/'/g,"\\'")}')">
+      <span class="pl-card-vibe">${pl.vibe}</span>
+      <img class="pl-card-img" src="https://picsum.photos/seed/${pl.seed}/400/400" alt="">
+      <div class="pl-card-body">
+        <div class="pl-card-title">${pl.title}</div>
+        <div class="pl-card-meta">${pl.genres}</div>
+        <div class="pl-card-rating">
+          <span class="stars">${starsHTML(pl.rating)}</span>
+          <span class="rating-num">${pl.rating} (${pl.reviews})</span>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+// ── TRENDING ──────────────────────────────────────────
+
+function renderTrending() {
+  document.getElementById('trendingList').innerHTML = TRENDING_DATA.map((t, i) => `
+    <div class="trend-item" onclick="toast('🎵 ${t.title.replace(/'/g,"\\'")}')">
+      <div class="trend-rank">${String(i+1).padStart(2,'0')}</div>
+      <img class="trend-cover" src="https://picsum.photos/seed/${t.seed}/100/100" alt="">
+      <div class="trend-info">
+        <div class="trend-title">${t.title}</div>
+        <div class="trend-sub">${t.sub}</div>
+      </div>
+      <span class="trend-badge badge-${t.badge}">${t.badge==='hot'?'🔥 hot':t.badge==='new'?'✨ new':'💙 vibe'}</span>
+    </div>`).join('');
+}
+
+// ── VIDEOS ────────────────────────────────────────────
+
+function renderVideos() {
+  document.getElementById('videoGrid').innerHTML = VIDEOS_DATA.map(v => `
+    <div class="video-card" onclick="toast('▶ ${v.title.replace(/'/g,"\\'")}')">
+      <div class="video-thumb-wrap">
+        <img class="video-thumb" src="https://picsum.photos/seed/${v.seed}/600/340" alt="">
+        <div class="play-overlay"><div class="play-icon">▶</div></div>
+      </div>
+      <div class="video-card-body">
+        <div class="video-title">${v.title}</div>
+        <div class="video-channel">${v.channel}</div>
+        <span class="video-tag">${v.tag}</span>
+      </div>
+    </div>`).join('');
+}
+
+// ── COMMUNITY ─────────────────────────────────────────
+
+function renderReviews() {
+  document.getElementById('reviewsList').innerHTML = [...userReviews].reverse().map(r => `
+    <div class="review-card">
+      <div class="review-header">
+        <img class="avatar" src="https://picsum.photos/seed/${r.seed || 'user'}/80/80" alt="">
+        <div class="review-user">
+          <div class="name">${r.name}</div>
+          <div class="handle">${r.handle}</div>
+        </div>
+        <div class="review-stars">${'★'.repeat(r.stars)}</div>
+      </div>
+      <div class="review-pl">→ ${r.playlist}</div>
+      <div class="review-text">${r.text}</div>
+      <div class="review-actions">
+        <button class="react-btn" onclick="toast('💙 me representa!')">💙 me representa</button>
+        <button class="react-btn" onclick="toast('😭 too relatable!')">😭 too relatable</button>
+      </div>
+    </div>`).join('');
+}
+
+function setStar(n) {
+  selectedStars = n;
+  document.querySelectorAll('.star-pick').forEach((s, i) => s.classList.toggle('lit', i < n));
+}
+
+function submitReview() {
+  const pl = document.getElementById('rateSelect').value;
+  const comment = document.getElementById('rateComment').value.trim();
+  if (!pl) { toast('elige una playlist!'); return; }
+  if (!selectedStars) { toast('pon una calificación!'); return; }
+  if (!comment) { toast('escribe algo!'); return; }
+  userReviews.push({ seed:'myav', name:'tú', handle:'@user', playlist:pl, stars:selectedStars, text:comment });
+  document.getElementById('rateSelect').value = '';
+  document.getElementById('rateComment').value = '';
+  setStar(0); selectedStars = 0;
+  renderReviews();
+  toast('¡review publicada! ✨');
+}
+
+// ── HELPERS ───────────────────────────────────────────
+
+function starsHTML(n) {
+  return '★'.repeat(Math.floor(n)) + (n % 1 >= 0.5 ? '½' : '');
+}
+
+function shuffle(arr) {
+  for (let i = arr.length-1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i+1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+// ── INIT ──────────────────────────────────────────────
+renderDiscover();
+renderTrending();
+renderVideos();
+renderReviews();
+</script>
+</body>
+</html>
